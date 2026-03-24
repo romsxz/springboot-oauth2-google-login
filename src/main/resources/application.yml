@@ -1,0 +1,87 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: springboot-oauth2-google-login
+
+  # H2 In-Memory Database (swap for PostgreSQL/MySQL in production)
+  datasource:
+    url: jdbc:h2:mem:oauth2db;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: password
+
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+
+  # H2 Console (accessible at /h2-console for development)
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  # OAuth2 Client Configuration
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            # Set these via environment variables or replace with your credentials
+            client-id: ${GOOGLE_CLIENT_ID:your-google-client-id-here}
+            client-secret: ${GOOGLE_CLIENT_SECRET:your-google-client-secret-here}
+            scope:
+              - openid
+              - email
+              - profile
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            authorization-grant-type: authorization_code
+            client-name: Google
+        provider:
+          google:
+            authorization-uri: https://accounts.google.com/o/oauth2/v2/auth
+            token-uri: https://oauth2.googleapis.com/token
+            user-info-uri: https://www.googleapis.com/oauth2/v3/userinfo
+            user-name-attribute: sub
+
+# Application-specific settings
+app:
+  jwt:
+    # Minimum 32 bytes for HS256. Use strong secret in production via env var.
+    secret: ${JWT_SECRET:myVeryLongAndSecureSecretKeyForJWTSigningWithOAuth2GoogleLogin2024}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}   # 24 hours
+
+  oauth2:
+    # Allowed redirect URIs after successful OAuth2 login
+    # The token will be appended as ?token=<jwt>
+    redirect-uri: ${OAUTH2_REDIRECT_URI:http://localhost:8080/auth-success.html}
+    # Authorized origins for redirect validation
+    authorized-redirect-uris:
+      - http://localhost:8080
+      - http://localhost:3000
+
+# Logging
+logging:
+  level:
+    com.example.oauth2login: DEBUG
+    org.springframework.security: INFO
+    org.springframework.web: INFO
+
+# SpringDoc / Swagger UI
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
+    disable-swagger-default-url: true
+    display-request-duration: true
+  api-docs:
+    path: /v3/api-docs
+  show-actuator: false
